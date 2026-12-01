@@ -21,18 +21,27 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.29.3'
           channel: 'stable'
 
       - name: Organize Files & Build APK
         run: |
           mkdir -p mubnex_build/lib/screens mubnex_build/lib/services
           cp pubspec.yaml mubnex_build/
+          sed -i '/geolocator:/d' mubnex_build/pubspec.yaml
           cp main.dart mubnex_build/lib/
           cp language_screen.dart intro_screen.dart profile_setup_screen.dart assistant_home_screen.dart mubnex_build/lib/screens/
           cp backend_api_service.dart voice_service.dart device_actions_service.dart mubnex_build/lib/services/
           cd mubnex_build
           flutter create . --platforms=android --org com.mubasharali.mubnex --project-name mubnex_ai
+          python3 -c "
+          import glob, re
+          for p in glob.glob('android/app/build.gradle*'):
+              s = open(p).read()
+              s = re.sub(r'compileSdk\s*=?\s*\S+', 'compileSdk = 36' if p.endswith('.kts') else 'compileSdk 36', s)
+              s = re.sub(r'minSdk\s*=?\s*\S+', 'minSdk = 24' if p.endswith('.kts') else 'minSdk 24', s)
+              open(p, 'w').write(s)
+          "
           flutter pub get
           flutter build apk --release
 
