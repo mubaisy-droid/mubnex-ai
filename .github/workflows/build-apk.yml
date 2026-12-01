@@ -24,7 +24,7 @@ jobs:
           flutter-version: '3.29.3'
           channel: 'stable'
 
-      - name: Organize Files & Build APK
+      - name: Organize Files & Build Signed Release APK
         run: |
           mkdir -p mubnex_build/lib/screens mubnex_build/lib/services
           cp pubspec.yaml mubnex_build/
@@ -45,12 +45,30 @@ jobs:
               s = open(p).read()
               s = re.sub(r'(org\.jetbrains\.kotlin\.android[\"\']?\)?\s*version\s*[\"\'])[^\"\']+([\"\'])', r'\g<1>2.1.0\g<2>', s)
               open(p, 'w').write(s)
+          m = 'android/app/src/main/AndroidManifest.xml'
+          ms = open(m).read()
+          perms = '''
+              <uses-permission android:name=\"android.permission.INTERNET\"/>
+              <uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>
+              <uses-permission android:name=\"android.permission.CALL_PHONE\"/>
+              <uses-permission android:name=\"android.permission.SEND_SMS\"/>
+              <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>
+              <uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\"/>
+          '''
+          ms = ms.replace('<application', perms + '\n    <application', 1)
+          open(m, 'w').write(ms)
           "
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --split-per-abi
+          keytool -genkey -v -keystore mubnex-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias mubnex -storepass Mubnex2026 -keypass Mubnex2026 -dname "CN=Mubashar Ali, O=Mubnex, C=PK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          for apk in build/app/outputs/flutter-apk/*.apk; do
+            "$APKSIGNER" sign --ks mubnex-release.jks --ks-key-alias mubnex --ks-pass pass:Mubnex2026 --key-pass pass:Mubnex2026 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true "$apk"
+            "$APKSIGNER" verify --verbose "$apk"
+          done
 
       - name: Upload Mubnex Release APK
         uses: actions/upload-artifact@v4
         with:
           name: Mubnex-release-apk
-          path: mubnex_build/build/app/outputs/flutter-apk/app-release.apk
+          path: mubnex_build/build/app/outputs/flutter-apk/*-release.apk
