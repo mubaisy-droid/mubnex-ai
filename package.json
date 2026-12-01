@@ -1,0 +1,13 @@
+{
+  "name": "mubnex-backend-admin-portal",
+  "version": "1.0.0",
+  "description": "Centralized API Key Vault, Security Portal & Remote Update Server for Mubnex AI",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.1"
+  }
+}

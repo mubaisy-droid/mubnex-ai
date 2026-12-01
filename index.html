@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mubnex Main Admin Portal</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #050811; color: #e2e8f0; margin: 0; padding: 24px; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .card { background: #0b1121; border: 1px solid #1e293b; border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+    input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; }
+    button { background: #00f0ff; color: #050811; font-weight: 700; cursor: pointer; border: none; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #1e293b; }
+    h1, h2 { color: #00f0ff; margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>MUBNEX — Main Admin Portal (by Mubashar Ali)</h1>
+    <div class="card">
+      <h2>1. Admin Authentication</h2>
+      <input id="adminPass" type="password" value="Mubashar@Admin2026" placeholder="Admin Password" />
+      <button onclick="loadDashboard()">Unlock &amp; Refresh Dashboard</button>
+    </div>
+    <div class="card">
+      <h2>2. Centralized Master API Key (Enter Once for All Mobiles)</h2>
+      <select id="aiProvider"><option value="gemini">Google Gemini API</option><option value="openai">OpenAI API</option></select>
+      <input id="aiApiKey" type="password" placeholder="Paste Master AI API Key here..." />
+      <button onclick="saveApiConfig()">Save Master API Key to Backend</button>
+    </div>
+    <div class="card">
+      <h2>3. Remote App Upgrade Broadcaster</h2>
+      <input id="updVer" value="1.1.0" placeholder="New Version (e.g. 1.1.0)" />
+      <input id="updUrl" placeholder="Direct APK Download URL (or leave blank for OTA)" />
+      <input id="updNotes" value="Performance & voice upgrades" placeholder="Release notes" />
+      <button onclick="pushUpdate()">Broadcast Update to All Mobiles</button>
+    </div>
+    <div class="card">
+      <h2>4. Logged-in Users &amp; Security Monitor</h2>
+      <table>
+        <thead><tr><th>Name / AI</th><th>Email</th><th>Phone</th><th>Location</th><th>Version</th></tr></thead>
+        <tbody id="userRows"></tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    async function loadDashboard() {
+      const pass = document.getElementById('adminPass').value;
+      const r = await fetch('/api/admin/dashboard', { headers: { 'x-admin-password': pass } });
+      if (!r.ok) return alert('Invalid Admin Password');
+      const d = await r.json();
+      document.getElementById('userRows').innerHTML = d.users.map(u =>
+        `<tr><td>${u.name} (${u.aiName})</td><td>${u.email}</td><td>${u.phone}</td><td>${u.location}</td><td>${u.version}</td></tr>`
+      ).join('') || '<tr><td colspan="5">No users signed in yet.</td></tr>';
+    }
+    async function saveApiConfig() {
+      const pass = document.getElementById('adminPass').value;
+      const r = await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': pass },
+        body: JSON.stringify({ aiProvider: document.getElementById('aiProvider').value, aiApiKey: document.getElementById('aiApiKey').value })
+      });
+      const d = await r.json();
+      alert(d.message || d.error);
+    }
+    async function pushUpdate() {
+      const pass = document.getElementById('adminPass').value;
+      const r = await fetch('/api/admin/updates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': pass },
+        body: JSON.stringify({ version: document.getElementById('updVer').value, apkUrl: document.getElementById('updUrl').value, notes: document.getElementById('updNotes').value })
+      });
+      const d = await r.json();
+      alert(d.ok ? 'Update broadcasted to all devices!' : d.error);
+    }
+  </script>
+</body>
+</html>
