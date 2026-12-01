@@ -41,6 +41,10 @@ jobs:
               s = re.sub(r'compileSdk\s*=?\s*\S+', 'compileSdk = 36' if p.endswith('.kts') else 'compileSdk 36', s)
               s = re.sub(r'minSdk\s*=?\s*\S+', 'minSdk = 24' if p.endswith('.kts') else 'minSdk 24', s)
               open(p, 'w').write(s)
+          for p in glob.glob('android/settings.gradle*'):
+              s = open(p).read()
+              s = re.sub(r'(org\.jetbrains\.kotlin\.android[\"\']?\)?\s*version\s*[\"\'])[^\"\']+([\"\'])', r'\g<1>2.1.0\g<2>', s)
+              open(p, 'w').write(s)
           "
           flutter pub get
           flutter build apk --release
